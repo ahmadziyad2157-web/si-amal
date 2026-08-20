@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SI-AMAL: Sistem Informasi Infaq & Mutaba'ah Ibadah</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f4f7f6; color: #333; padding: 15px; }
+        .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        /* Auth Screen */
+        .auth-container { max-width: 400px; margin: 30px auto; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .auth-toggle { display: flex; gap: 10px; margin-bottom: 20px; }
+        .auth-toggle button { flex: 1; padding: 10px; border: 1px solid #2e7d32; background: #e8f5e9; color: #2e7d32; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        .auth-toggle button.active { background: #2e7d32; color: white; }
+
+        /* Status Message */
+        .msg-box { padding: 10px; margin-top: 10px; border-radius: 6px; font-size: 13px; text-align: center; display: none; font-weight: bold; }
+        .msg-error { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+        .msg-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+
+        /* Navigasi Utama */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #2e7d32; padding-bottom: 10px; }
+        .user-info { font-weight: bold; color: #2e7d32; }
+        .btn-logout { background: #f44336; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        
+        nav { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        nav button { flex: 1; min-width: 120px; padding: 10px 6px; border: 1px solid #2e7d32; background-color: #e8f5e9; color: #2e7d32; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.3s; font-size: 12px; }
+        nav button.active, nav button:hover { background-color: #2e7d32; color: white; }
+
+        /* Page System */
+        .page { display: none; }
+        .page.active { display: block; }
+
+        h2 { color: #2e7d32; margin-bottom: 15px; font-size: 20px; }
+        .card { background: #f9f9f9; padding: 18px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 14px; }
+        input[type="text"], input[type="password"], input[type="number"], input[type="date"], select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        button.btn-action { background-color: #2e7d32; color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; font-size: 14px; }
+        button.btn-action:hover { background-color: #1b5e20; }
+        button.btn-secondary { background-color: #0288d1; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+        /* Result & Badges */
+        .result-box { margin-top: 15px; padding: 15px; background-color: #e8f5e9; border-left: 5px solid #2e7d32; border-radius: 4px; display: none; }
+        .info-badge { background: #fff3cd; color: #856404; padding: 10px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ffeeba; font-size: 13px; }
+
+        /* Dynamic Checklist Items */
+        .ibadah-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .ibadah-item-left { display: flex; align-items: center; gap: 10px; }
+        .ibadah-item input[type="checkbox"] { transform: scale(1.3); cursor: pointer; }
+        .btn-del-task { background: #ff5252; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+        .add-task-box { display: flex; gap: 10px; margin-bottom: 15px; }
+
+        /* Calendar */
+        .legend { display: flex; gap: 15px; margin: 15px 0; font-size: 12px; font-weight: bold; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .dot { width: 15px; height: 15px; border-radius: 50%; display: inline-block; }
+        .dot-green { background-color: #4caf50; }
+        .dot-orange { background-color: #ff9800; }
+        .dot-red { background-color: #f44336; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 15px; }
+        .cal-day { padding: 10px 2px; text-align: center; border-radius: 6px; background-color: #e0e0e0; font-weight: bold; font-size: 12px; }
+        .cal-day.status-green { background-color: #4caf50; color: white; }
+        .cal-day.status-orange { background-color: #ff9800; color: white; }
+        .cal-day.status-red { background-color: #f44336; color: white; }
+
+        /* Leaderboard Table */
+        .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .leaderboard-table th, .leaderboard-table td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; font-size: 13px; }
+        .leaderboard-table th { background-color: #2e7d32; color: white; }
+        .rank-badge { font-weight: bold; padding: 2px 6px; border-radius: 50%; display: inline-block; width: 26px; height: 26px; text-align: center; line-height: 22px; font-size: 12px; }
+        .rank-1 { background-color: #ffd700; color: #333; }
+        .rank-2 { background-color: #c0c0c0; color: #333; }
+        .rank-3 { background-color: #cd7f32; color: white; }
+        .rank-other { background-color: #e0e0e0; color: #333; }
+    </style>
+</head>
+<body>
+
+<div id="auth-section" class="auth-container">
+    <h2 style="text-align: center; margin-bottom: 5px;">SI-AMAL</h2>
+    <p style="text-align: center; font-size: 12px; color: #666; margin-bottom: 20px;">Akun uji coba: <b>admin</b> | Pass: <b>123</b></p>
+    
+    <div class="auth-toggle">
+        <button type="button" id="btn-show-login" class="active" onclick="toggleAuthForm('login')">Masuk (Sign In)</button>
+        <button type="button" id="btn-show-register" onclick="toggleAuthForm('register')">Daftar (Sign Up)</button>
+    </div>
+
+    <div id="box-login">
+        <div class="form-group">
+            <label>Nama Pengguna / Username:</label>
+            <input type="text" id="login-user" placeholder="Masukkan username">
+        </div>
+        <div class="form-group">
+            <label>Kata Sandi / Password:</label>
+            <input type="password" id="login-pass" placeholder="Masukkan password">
+        </div>
+        <button type="button" class="btn-action" onclick="prosesLogin()">Masuk</button>
+    </div>
+
+    <div id="box-register" style="display: none;">
+        <div class="form-group">
+            <label>Nama Pengguna Baru:</label>
+            <input type="text" id="reg-user" placeholder="Buat username baru">
+        </div>
+        <div class="form-group">
+            <label>Kata Sandi Baru:</label>
+            <input type="password" id="reg-pass" placeholder="Buat password baru">
+        </div>
+        <button type="button" class="btn-action" onclick="prosesRegister()">Daftar Akun Baru</button>
+    </div>
+
+    <div id="auth-msg" class="msg-box"></div>
+</div>
+
+<div id="main-app" class="container" style="display: none;">
+    <header>
+        <div>
+            <span class="user-info">Pengguna: <span id="display-username">User</span></span>
+        </div>
+        <button type="button" class="btn-logout" onclick="prosesLogout()">Keluar (Sign Out)</button>
+    </header>
+
+    <nav>
+        <button type="button" id="btn-infaq" class="active" onclick="switchTab('infaq')">1. Kalkulator Infaq</button>
+        <button type="button" id="btn-ibadah" onclick="switchTab('ibadah')">2. List & Arsip Ibadah</button>
+        <button type="button" id="btn-grup" onclick="switchTab('grup')">3. Grup & Rank</button>
+    </nav>
+
+    <div id="tab-infaq" class="page active">
+        <h2>Kalkulator & Anjuran Infaq / Sedekah</h2>
+        <div class="card">
+            <div class="info-badge">
+                <strong>Tentang Infaq & Sedekah:</strong> Tidak ada nisab atau batasan minimal dalam berinfaq. Berapapun yang Anda keluarkan dengan ikhlas akan menjadi amal jariyah yang berkah.
+            </div>
+            <div class="form-group">
+                <label for="penghasilan-infaq">Penghasilan / Uang Saku Bulanan (Rp):</label>
+                <input type="number" id="penghasilan-infaq" placeholder="Contoh: 3000000" min="0">
+            </div>
+            <div class="form-group">
+                <label for="persen-infaq">Pilihan Alokasi Infaq:</label>
+                <select id="persen-infaq">
+                    <option value="2.5">2.5% (Ringan)</option>
+                    <option value="5">5% (Sangat Dianjurkan)</option>
+                    <option value="10">10% (Dermawan)</option>
+                </select>
+            </div>
+            <button type="button" class="btn-action" onclick="hitungInfaq()">Hitung Anjuran Infaq</button>
+
+            <div id="res-infaq" class="result-box">
+                <h4>Hasil Perhitungan Infaq:</h4>
+                <p id="out-infaq-text">-</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-ibadah" class="page">
+        <h2>List & Arsip Mutaba'ah Ibadah Harian</h2>
+        <div class="card">
+            <div class="form-group">
+                <label for="tgl-ibadah">Pilih Tanggal Ibadah:</label>
+                <input type="date" id="tgl-ibadah" onchange="loadChecklistForDate()">
+            </div>
+
+            <label style="margin-bottom: 5px;">Tambah Target Ibadah Baru (Custom):</label>
+            <div class="add-task-box">
+                <input type="text" id="new-task-name" placeholder="Contoh: Shalat Dhuha / Baca Al-Ma'tsurat">
+                <button type="button" class="btn-secondary" onclick="tambahItemIbadah()">+ Tambah</button>
+            </div>
+
+            <label style="margin-bottom: 10px;">Daftar Checklist Ibadah:</label>
+            <div id="checklist-ibadah"></div>
+
+            <button type="button" class="btn-action" onclick="arsipkanIbadah()">Arsipkan / Simpan Tanggal Ini</button>
+        </div>
+
+        <div class="card">
+            <h3>Arsip Kalender Ibadah Bulanan</h3>
+            <div class="legend">
+                <div class="legend-item"><span class="dot dot-green"></span> Hijau (Semua Dikerjakan)</div>
+                <div class="legend-item"><span class="dot dot-orange"></span> Oren (Sebagian Dikerjakan)</div>
+                <div class="legend-item"><span class="dot dot-red"></span> Merah (Belum Dikerjakan)</div>
+            </div>
+
+            <div id="calendar-view" class="calendar-grid"></div>
+        </div>
+    </div>
+
+    <div id="tab-grup" class="page">
+        <h2>Grup & Leaderboard Keaktifan Ibadah</h2>
+        <div class="card">
+            <h3>Gabung / Buat Grup Ibadah</h3>
+            <br>
+            <div class="form-group">
+                <label for="input-nama-grup">Nama Grup / Kelas:</label>
+                <input type="text" id="input-nama-grup" placeholder="Contoh: Remaja Masjid / Kelas 10-A">
+            </div>
+            <button type="button" class="btn-action" onclick="buatAtauGabungGrup()" style="margin-top:0;">Gabung / Buat Grup</button>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>Leaderboard Keaktifan</h3>
+                <span id="label-grup-aktif" style="font-weight: bold; color: #2e7d32; font-size: 13px;">Grup: Belum Ada</span>
+            </div>
+            <p style="font-size: 12px; color: #666; margin-top: 5px; margin-bottom: 10px;">Hitungan Poin: Hijau = 10 Poin, Oren = 5 Poin.</p>
+
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>Peringkat</th>
+                        <th>User</th>
+                        <th>Total Poin</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body">
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #888;">Belum ada grup. Silakan gabung/buat grup.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let userDatabase = { "admin": "123" };
+    let activeUser = null;
+    let ibadahDatabase = {};
+    let ibadahDetailDatabase = {};
+    let customTasksDatabase = {};
+    let groupDatabase = {};
+    let userGroupMap = {};
+
+    const defaultTasks = ["Shalat Subuh", "Shalat Dzuhur", "Shalat Ashar", "Shalat Maghrib", "Shalat Isya", "Membaca Al-Qur'an", "Sedekah / Infaq Harian"];
+
+    document.addEventListener("DOMContentLoaded", function() {
+        try {
+            let savedUsers = localStorage.getItem('siamal_users');
+            if (savedUsers) userDatabase = JSON.parse(savedUsers);
+            
+            let savedActive = localStorage.getItem('siamal_active_user');
+            if (savedActive) activeUser = savedActive;
+
+            let savedIbadah = localStorage.getItem('siamal_db_ibadah');
+            if (savedIbadah) ibadahDatabase = JSON.parse(savedIbadah);
+
+            let savedDetails = localStorage.getItem('siamal_db_ibadah_detail');
+            if (savedDetails) ibadahDetailDatabase = JSON.parse(savedDetails);
+
+            let savedTasks = localStorage.getItem('siamal_db_tasks');
+            if (savedTasks) customTasksDatabase = JSON.parse(savedTasks);
+
+            let savedGroups = localStorage.getItem('siamal_db_groups');
+            if (savedGroups) groupDatabase = JSON.parse(savedGroups);
+
+            let savedUserGroupMap = localStorage.getItem('siamal_db_usergroups');
+            if (savedUserGroupMap) userGroupMap = JSON.parse(savedUserGroupMap);
+        } catch(e) {
+            console.log("LocalStorage dibatasi.");
+        }
+
+        if (activeUser) {
+            showMainApp();
+        }
+    });
+
+    function showMsg(text, isError = true) {
+        const box = document.getElementById('auth-msg');
+        box.innerText = text;
+        box.style.display = 'block';
+        box.className = 'msg-box ' + (isError ? 'msg-error' : 'msg-success');
+    }
+
+    function toggleAuthForm(type) {
+        document.getElementById('auth-msg').style.display = 'none';
+        if (type === 'login') {
+            document.getElementById('box-login').style.display = 'block';
+            document.getElementById('box-register').style.display = 'none';
+            document.getElementById('btn-show-login').classList.add('active');
+            document.getElementById('btn-show-register').classList.remove('active');
+        } else {
+            document.getElementById('box-login').style.display = 'none';
+            document.getElementById('box-register').style.display = 'block';
+            document.getElementById('btn-show-login').classList.remove('active');
+            document.getElementById('btn-show-register').classList.add('active');
+        }
+    }
+
+    function prosesRegister() {
+        const u = document.getElementById('reg-user').value.trim();
+        const p = document.getElementById('reg-pass').value.trim();
+
+        if (!u || !p) {
+            showMsg("Isi username dan password terlebih dahulu!");
+            return;
+        }
+
+        if (userDatabase[u]) {
+            showMsg("Username sudah terdaftar!");
+            return;
+        }
+
+        userDatabase[u] = p;
+        try { localStorage.setItem('siamal_users', JSON.stringify(userDatabase)); } catch(e){}
+
+        showMsg("Registrasi berhasil! Silakan pindah ke menu Masuk.", false);
+        document.getElementById('reg-user').value = '';
+        document.getElementById('reg-pass').value = '';
+    }
+
+    function prosesLogin() {
+        const u = document.getElementById('login-user').value.trim();
+        const p = document.getElementById('login-pass').value.trim();
+
+        if (!u || !p) {
+            showMsg("Masukkan username dan password!");
+            return;
+        }
+
+        if (userDatabase[u] && userDatabase[u] === p) {
+            activeUser = u;
+            try { localStorage.setItem('siamal_active_user', u); } catch(e){}
+            showMainApp();
+        } else {
+            showMsg("Username atau password salah!");
+        }
+    }
+
+    function prosesLogout() {
+        activeUser = null;
+        try { localStorage.removeItem('siamal_active_user'); } catch(e){}
+        document.getElementById('main-app').style.display = 'none';
+        document.getElementById('auth-section').style.display = 'block';
+        document.getElementById('auth-msg').style.display = 'none';
+    }
+
+    function showMainApp() {
+        document.getElementById('auth-section').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('display-username').innerText = activeUser;
+
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('tgl-ibadah').value = today;
+        renderTaskChecklist();
+        renderCalendar();
+        renderLeaderboard();
+    }
+
+    function switchTab(tabName) {
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+
+        if(tabName === 'infaq') {
+            document.getElementById('tab-infaq').classList.add('active');
+            document.getElementById('btn-infaq').classList.add('active');
+        } else if(tabName === 'ibadah') {
+            document.getElementById('tab-ibadah').classList.add('active');
+            document.getElementById('btn-ibadah').classList.add('active');
+            renderTaskChecklist();
+            renderCalendar();
+        } else if(tabName === 'grup') {
+            document.getElementById('tab-grup').classList.add('active');
+            document.getElementById('btn-grup').classList.add('active');
+            renderLeaderboard();
+        }
+    }
+
+    function hitungInfaq() {
+        const penghasilan = parseFloat(document.getElementById('penghasilan-infaq').value);
+        const persen = parseFloat(document.getElementById('persen-infaq').value);
+        const resBox = document.getElementById('res-infaq');
+        const outText = document.getElementById('out-infaq-text');
+
+        if (isNaN(penghasilan) || penghasilan <= 0) {
+            alert("Harap masukkan jumlah penghasilan yang valid!");
+            return;
+        }
+
+        const totalInfaqBulan = penghasilan * (persen / 100);
+        const totalInfaqHari = totalInfaqBulan / 30;
+
+        outText.innerHTML = `Berdasarkan penghasilan <strong>Rp ${penghasilan.toLocaleString('id-ID')}</strong> dengan alokasi <strong>${persen}%</strong>:<br><br>
+        • <strong>Infaq Bulanan:</strong> <span style="color:#2e7d32; font-weight:bold; font-size:15px;">Rp ${totalInfaqBulan.toLocaleString('id-ID')} / bulan</span><br>
+        • <strong>Estimasi Infaq Harian:</strong> <span style="color:#2e7d32; font-weight:bold; font-size:15px;">Rp ${Math.round(totalInfaqHari).toLocaleString('id-ID')} / hari</span>`;
+
+        resBox.style.display = "block";
+    }
+
+    function getUserTasks() {
+        if (customTasksDatabase[activeUser]) {
+            return customTasksDatabase[activeUser];
+        }
+        return [...defaultTasks];
+    }
+
+    function renderTaskChecklist() {
+        const container = document.getElementById('checklist-ibadah');
+        container.innerHTML = "";
+        const tasks = getUserTasks();
+
+        tasks.forEach((task, idx) => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'ibadah-item';
+            itemDiv.innerHTML = `
+                <div class="ibadah-item-left">
+                    <input type="checkbox" id="chk_${idx}">
+                    <label for="chk_${idx}">${task}</label>
+                </div>
+                <button type="button" class="btn-del-task" onclick="hapusItemIbadah(${idx})">Hapus</button>
+            `;
+            container.appendChild(itemDiv);
+        });
+
+        loadChecklistForDate();
+    }
+
+    function tambahItemIbadah() {
+        const taskInput = document.getElementById('new-task-name');
+        const text = taskInput.value.trim();
+
+        if (!text) {
+            alert("Tulis nama ibadah terlebih dahulu!");
+            return;
+        }
+
+        let tasks = getUserTasks();
+        tasks.push(text);
+        customTasksDatabase[activeUser] = tasks;
+
+        try { localStorage.setItem('siamal_db_tasks', JSON.stringify(customTasksDatabase)); } catch(e){}
+
+        taskInput.value = "";
+        renderTaskChecklist();
+    }
+
+    function hapusItemIbadah(index) {
+        let tasks = getUserTasks();
+        tasks.splice(index, 1);
+        customTasksDatabase[activeUser] = tasks;
+
+        try { localStorage.setItem('siamal_db_tasks', JSON.stringify(customTasksDatabase)); } catch(e){}
+
+        renderTaskChecklist();
+    }
+
+    function loadChecklistForDate() {
+        const tanggal = document.getElementById('tgl-ibadah').value;
+        if (!tanggal || !activeUser) return;
+
+        const checkboxes = document.querySelectorAll('#checklist-ibadah input[type="checkbox"]');
+        let savedState = (ibadahDetailDatabase[activeUser] && ibadahDetailDatabase[activeUser][tanggal]) ? ibadahDetailDatabase[activeUser][tanggal] : null;
+
+        checkboxes.forEach((cb, idx) => {
+            if (savedState && savedState[idx] !== undefined) {
+                cb.checked = savedState[idx];
+            } else {
+                cb.checked = false;
+            }
+        });
+    }
+
+    function arsipkanIbadah() {
+        const tanggal = document.getElementById('tgl-ibadah').value;
+        if (!tanggal) {
+            alert("Pilih tanggal terlebih dahulu!");
+            return;
+        }
+
+        const checkboxes = document.querySelectorAll('#checklist-ibadah input[type="checkbox"]');
+        if (checkboxes.length === 0) {
+            alert("Belum ada item ibadah dalam checklist!");
+            return;
+        }
+
+        let dikerjakan = 0;
+        let detailState = [];
+
+        checkboxes.forEach(cb => {
+            detailState.push(cb.checked);
+            if (cb.checked) dikerjakan++;
+        });
+
+        let status = "orange";
+        if (dikerjakan === checkboxes.length) status = "green"; 
+        else if (dikerjakan === 0) status = "red"; 
+
+        if (!ibadahDatabase[activeUser]) ibadahDatabase[activeUser] = {};
+        ibadahDatabase[activeUser][tanggal] = status;
+
+        if (!ibadahDetailDatabase[activeUser]) ibadahDetailDatabase[activeUser] = {};
+        ibadahDetailDatabase[activeUser][tanggal] = detailState;
+
+        try {
+            localStorage.setItem('siamal_db_ibadah', JSON.stringify(ibadahDatabase));
+            localStorage.setItem('siamal_db_ibadah_detail', JSON.stringify(ibadahDetailDatabase));
+        } catch(e){}
+
+        alert(`Ibadah tanggal ${tanggal} berhasil disimpan!`);
+        renderCalendar();
+        renderLeaderboard();
+    }
+
+    function renderCalendar() {
+        const calView = document.getElementById('calendar-view');
+        calView.innerHTML = "";
+
+        let userDb = ibadahDatabase[activeUser] || {};
+        const selectedDateVal = document.getElementById('tgl-ibadah').value;
+        
+        let targetDate = selectedDateVal ? new Date(selectedDateVal) : new Date();
+        const year = targetDate.getFullYear();
+        const month = targetDate.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            const dayStr = String(i).padStart(2, '0');
+            const monthStr = String(month + 1).padStart(2, '0');
+            const dateKey = `${year}-${monthStr}-${dayStr}`;
+
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'cal-day';
+            dayDiv.innerText = i;
+
+            if (userDb[dateKey]) {
+                if (userDb[dateKey] === 'green') dayDiv.classList.add('status-green');
+                else if (userDb[dateKey] === 'orange') dayDiv.classList.add('status-orange');
+                else if (userDb[dateKey] === 'red') dayDiv.classList.add('status-red');
+            } else {
+                dayDiv.classList.add('status-red');
+            }
+
+            calView.appendChild(dayDiv);
+        }
+    }
+
+    /* FITUR GRUP & LEADERBOARD */
+    function buatAtauGabungGrup() {
+        const namaGrup = document.getElementById('input-nama-grup').value.trim();
+        if (!namaGrup) {
+            alert("Masukkan nama grup terlebih dahulu!");
+            return;
+        }
+
+        if (!groupDatabase[namaGrup]) {
+            groupDatabase[namaGrup] = [];
+        }
+
+        if (!groupDatabase[namaGrup].includes(activeUser)) {
+            groupDatabase[namaGrup].push(activeUser);
+        }
+
+        userGroupMap[activeUser] = namaGrup;
+
+        try {
+            localStorage.setItem('siamal_db_groups', JSON.stringify(groupDatabase));
+            localStorage.setItem('siamal_db_usergroups', JSON.stringify(userGroupMap));
+        } catch(e){}
+
+        alert(`Berhasil bergabung ke grup "${namaGrup}"!`);
+        document.getElementById('input-nama-grup').value = "";
+        renderLeaderboard();
+    }
+
+    function hitungPoinIbadahUser(username) {
+        let db = ibadahDatabase[username] || {};
+        let poin = 0;
+        for (let date in db) {
+            if (db[date] === 'green') poin += 10;
+            else if (db[date] === 'orange') poin += 5;
+        }
+        return poin;
+    }
+
+    function renderLeaderboard() {
+        const currentGroup = userGroupMap[activeUser];
+        const labelGrup = document.getElementById('label-grup-aktif');
+        const bodyTable = document.getElementById('leaderboard-body');
+
+        if (!currentGroup || !groupDatabase[currentGroup]) {
+            labelGrup.innerText = "Grup: Belum Ada";
+            bodyTable.innerHTML = `<tr><td colspan="3" style="text-align: center; color: #888;">Belum ada grup. Gabung atau buat grup di atas.</td></tr>`;
+            return;
+        }
+
+        labelGrup.innerText = `Grup: ${currentGroup}`;
+        
+        let members = groupDatabase[currentGroup];
+        let rankedData = members.map(u => {
+            return {
+                username: u,
+                poin: hitungPoinIbadahUser(u)
+            };
+        });
+
+        rankedData.sort((a, b) => b.poin - a.poin);
+
+        bodyTable.innerHTML = "";
+        rankedData.forEach((item, index) => {
+            let rankNum = index + 1;
+            let badgeClass = "rank-other";
+            let badgeIcon = rankNum;
+
+            if (rankNum === 1) { badgeClass = "rank-1"; badgeIcon = "🥇 1"; }
+            else if (rankNum === 2) { badgeClass = "rank-2"; badgeIcon = "🥈 2"; }
+            else if (rankNum === 3) { badgeClass = "rank-3"; badgeIcon = "🥉 3"; }
+
+            const tr = document.createElement('tr');
+            if (item.username === activeUser) {
+                tr.style.backgroundColor = "#e8f5e9";
+                tr.style.fontWeight = "bold";
+            }
+
+            tr.innerHTML = `
+                <td><span class="rank-badge ${badgeClass}">${badgeIcon}</span></td>
+                <td>${item.username} ${item.username === activeUser ? '(Kamu)' : ''}</td>
+                <td><strong>${item.poin} Poin</strong></td>
+            `;
+            bodyTable.appendChild(tr);
+        });
+    }
+</script>
+
+</body>
+</html>
